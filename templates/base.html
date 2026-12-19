@@ -1,0 +1,72 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Присутствие{% endblock %}</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Ctext x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark app-navbar">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'home' %}">
+            <span class="brand-mark">П</span>
+            <span>Присутствие</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                aria-controls="mainNav" aria-expanded="false" aria-label="Меню">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            {% if user.is_authenticated %}
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    {% if user.role == 'teacher' or user.role == 'admin' or user.is_superuser %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'attendance:teacher_dashboard' %}">Занятия</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'attendance:journal_index' %}">Журнал</a></li>
+                    {% endif %}
+                    {% if user.role == 'dean' or user.role == 'admin' or user.is_superuser %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'reports:index' %}">Отчёты</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'reports:faculty' %}">Факультет</a></li>
+                    {% endif %}
+                    {% if user.role == 'student' %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'attendance:student_dashboard' %}">Моя посещаемость</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'attendance:scan' %}">Отметиться</a></li>
+                    {% endif %}
+                    {% if user.role == 'admin' or user.is_superuser %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Админка</a></li>
+                    {% endif %}
+                </ul>
+                <span class="navbar-text text-white-50 me-3 small">
+                    {{ user.display_name }} · {{ user.get_role_display }}
+                </span>
+                <a class="btn btn-sm btn-outline-light" href="{% url 'logout' %}">Выйти</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4">
+    {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
+        </div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="app-footer">
+    <div class="container d-flex justify-content-between small text-muted">
+        <span>«Присутствие» — трекер посещаемости · вариант 9</span>
+        <span>Учебный проект, 2026</span>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

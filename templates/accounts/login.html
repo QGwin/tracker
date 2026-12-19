@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Вход · Присутствие{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card shadow-sm border-0 mt-4">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <div class="brand-mark brand-mark-lg mx-auto mb-2">П</div>
+                    <h1 class="h4 mb-1">Присутствие</h1>
+                    <p class="text-muted small mb-0">Трекер посещаемости занятий</p>
+                </div>
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small">{{ form.non_field_errors.0 }}</div>
+                {% endif %}
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                    <div class="mb-3">
+                        <label for="id_username" class="form-label">Логин</label>
+                        <input type="text" name="username" id="id_username" class="form-control" autofocus required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="id_password" class="form-label">Пароль</label>
+                        <input type="password" name="password" id="id_password" class="form-control" required>
+                    </div>
+                    <button class="btn btn-primary w-100">Войти</button>
+                </form>
+                <div class="demo-hint mt-4">
+                    <div class="fw-semibold mb-1">Демо-доступы</div>
+                    <div>преподаватель <code>teacher</code> / <code>teacher12345</code></div>
+                    <div>студент <code>student1</code> / <code>student12345</code></div>
+                    <div>деканат <code>dean</code> / <code>dean12345</code></div>
+                    <div>администратор <code>admin</code> / <code>admin12345</code></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

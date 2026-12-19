@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Журнал {{ subject.name }} · Присутствие{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <a href="{% url 'attendance:journal_index' %}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Все дисциплины</a>
+        <h1 class="h3 mb-1 mt-1">{{ subject.name }}</h1>
+        <p class="text-muted mb-0">{{ subject.group.name }} · {{ subject.teacher }} · на {{ upto|date:"d.m.Y" }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <span class="badge text-bg-light">Б — был</span>
+        <span class="badge text-bg-light">О — опоздал</span>
+        <span class="badge text-bg-light">У — уваж.</span>
+        <span class="badge text-bg-light">Н — нет</span>
+    </div>
+</div>
+
+<div class="table-responsive journal-wrap">
+    <table class="table journal-table bg-white align-middle mb-0">
+        <thead>
+        <tr>
+            <th class="sticky-col">Студент</th>
+            {% for lesson in lessons %}
+                <th class="text-center small" title="{{ lesson.date|date:'d.m.Y' }}, {{ lesson.pair_number }} пара">
+                    {{ lesson.date|date:"d.m" }}<br><span class="text-muted">{{ lesson.pair_number }} п.</span>
+                </th>
+            {% endfor %}
+            <th class="text-center sticky-right">Посещ.</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for row in rows %}
+            <tr>
+                <td class="sticky-col">
+                    <div class="fw-semibold">{{ row.student.full_name }}</div>
+                    {% if row.student.record_book %}<div class="text-muted small">{{ row.student.record_book }}</div>{% endif %}
+                </td>
+                {% for cell in row.cells %}
+                    <td class="text-center">
+                        <span class="journal-cell cell-{{ cell.css }}" title="{{ cell.label }}{% if cell.mark %} · {{ cell.mark.marked_at|date:'H:i' }}{% endif %}">
+                            {{ cell.code }}
+                        </span>
+                    </td>
+                {% endfor %}
+                <td class="text-center sticky-right">
+                    <span class="badge {% if row.percent >= 60 %}text-bg-success{% else %}text-bg-danger{% endif %}">
+                        {{ row.percent }}%
+                    </span>
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="{{ lessons|length|add:1 }}" class="text-muted">В группе нет студентов.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+<p class="text-muted small mt-3 mb-0">
+    В журнал попадают занятия, на которых преподаватель открывал отметку. Нет отметки = пропуск.
+    Уважительная причина не считается пропуском для процента посещаемости.
+</p>
+{% endblock %}

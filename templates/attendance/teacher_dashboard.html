@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Занятия · Присутствие{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-1">Занятия</h1>
+        <p class="text-muted mb-0">Откройте занятие и покажите QR-код группе — студенты отметятся сами.</p>
+    </div>
+    <span class="badge text-bg-light fs-6">{{ today|date:"d.m.Y" }}</span>
+</div>
+
+<h2 class="h5 mt-4 mb-3">Сегодня</h2>
+{% if today_rows %}
+    <div class="row g-3">
+        {% for row in today_rows %}
+            <div class="col-md-6 col-xl-4">
+                <div class="card h-100 lesson-card {% if row.session and row.session.is_active %}lesson-card-active{% endif %}">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge text-bg-primary">{{ row.lesson.pair_number }} пара</span>
+                            {% if row.session %}
+                                {% if row.session.is_active %}
+                                    <span class="badge text-bg-success">Идёт отметка</span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">Закрыто</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge text-bg-light">Не начато</span>
+                            {% endif %}
+                        </div>
+                        <h3 class="h5 mb-1">{{ row.lesson.subject.name }}</h3>
+                        <div class="text-muted small mb-3">
+                            {{ row.lesson.subject.group.name }}
+                            {% if row.lesson.room %}· ауд. {{ row.lesson.room }}{% endif %}
+                        </div>
+                        <div class="mt-auto d-flex gap-2">
+                            <form method="post" action="{% url 'attendance:open_session' row.lesson.id %}">
+                                {% csrf_token %}
+                                <button class="btn btn-primary btn-sm">
+                                    {% if row.session and row.session.is_active %}Продолжить{% else %}Открыть занятие{% endif %}
+                                </button>
+                            </form>
+                            {% if row.session %}
+                                <a class="btn btn-outline-secondary btn-sm" href="{% url 'attendance:journal' row.lesson.subject.id %}">Журнал</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-light border">На сегодня занятий нет.</div>
+{% endif %}
+
+<h2 class="h5 mt-5 mb-3">Ближайшие и прошедшие</h2>
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white">
+        <thead class="table-light">
+        <tr>
+            <th>Дата</th>
+            <th>Пара</th>
+            <th>Дисциплина</th>
+            <th>Группа</th>
+            <th>Статус</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for row in other_rows %}
+            <tr>
+                <td>{{ row.lesson.date|date:"d.m.Y" }}</td>
+                <td>{{ row.lesson.pair_number }}</td>
+                <td>{{ row.lesson.subject.name }}</td>
+                <td>{{ row.lesson.subject.group.name }}</td>
+                <td>
+                    {% if row.session %}
+                        {% if row.session.is_active %}
+                            <span class="badge text-bg-success">Идёт отметка</span>
+                        {% else %}
+                            <span class="badge text-bg-secondary">Закрыто</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="text-muted small">—</span>
+                    {% endif %}
+                </td>
+                <td class="text-end">
+                    <form method="post" action="{% url 'attendance:open_session' row.lesson.id %}" class="d-inline">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-primary">
+                            {% if row.session and row.session.is_active %}Продолжить{% else %}Открыть{% endif %}
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" class="text-muted">Занятий нет. Добавьте их в админке.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Отчёт для деканата · Присутствие{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-1">Отчёт для деканата</h1>
+        <p class="text-muted mb-0">Посещаемость по группам и дисциплинам за период.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" href="{% url 'reports:faculty' %}?{{ request.GET.urlencode }}">Сводка по факультету</a>
+        <a class="btn btn-success" href="{% url 'reports:export_csv' %}?{{ request.GET.urlencode }}"><i class="bi bi-filetype-csv"></i> Выгрузить CSV</a>
+    </div>
+</div>
+
+<form method="get" class="card border-0 shadow-sm mb-4">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted" for="date_from">С даты</label>
+            <input type="date" class="form-control" id="date_from" name="date_from" value="{{ filters.date_from|date:'Y-m-d' }}">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted" for="date_to">По дату</label>
+            <input type="date" class="form-control" id="date_to" name="date_to" value="{{ filters.date_to|date:'Y-m-d' }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted" for="faculty">Факультет</label>
+            <select class="form-select" id="faculty" name="faculty">
+                <option value="">Все факультеты</option>
+                {% for value in filters.faculties %}
+                    <option value="{{ value }}" {% if filters.faculty == value %}selected{% endif %}>{{ value }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted" for="group">Группа</label>
+            <select class="form-select" id="group" name="group">
+                <option value="">Все группы</option>
+                {% for group in filters.groups %}
+                    <option value="{{ group.id }}" {% if filters.group == group.id|stringformat:"s" %}selected{% endif %}>{{ group.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted" for="subject">Дисциплина</label>
+            <select class="form-select" id="subject" name="subject">
+                <option value="">Все дисциплины</option>
+                {% for subject in filters.subjects %}
+                    <option value="{{ subject.id }}" {% if filters.subject == subject.id|stringformat:"s" %}selected{% endif %}>
+                        {{ subject.name }} ({{ subject.group.name }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 d-flex gap-2">
+            <button class="btn btn-primary">Применить фильтры</button>
+            <a class="btn btn-outline-secondary" href="{% url 'reports:index' %}">Сбросить</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-value">{{ totals.students }}</div><div class="stat-label">студентов в отчёте</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-value">{{ totals.average }}%</div><div class="stat-label">средняя посещаемость</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-value text-danger">{{ totals.risk }}</div><div class="stat-label">ниже порога 60%</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-value">{{ totals.rows }}</div><div class="stat-label">строк в отчёте</div></div></div>
+</div>
+
+<h2 class="h5 mb-3">Сводка по группам</h2>
+<div class="table-responsive mb-4">
+    <table class="table bg-white align-middle">
+        <thead class="table-light"><tr><th>Группа</th><th>Факультет</th><th>Студентов</th><th>Средняя посещаемость</th><th>Ниже порога</th></tr></thead>
+        <tbody>
+        {% for row in summary %}
+            <tr>
+                <td class="fw-semibold">{{ row.group }}</td>
+                <td>{{ row.faculty|default:"—" }}</td>
+                <td>{{ row.students }}</td>
+                <td><span class="badge {% if row.percent >= 60 %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ row.percent }}%</span></td>
+                <td>{{ row.low }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5" class="text-muted">Нет данных за выбранный период.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h2 class="h5 mb-3">Детализация по студентам</h2>
+<div class="table-responsive">
+    <table class="table table-sm bg-white align-middle">
+        <thead class="table-light">
+        <tr>
+            <th>Группа</th><th>Дисциплина</th><th>Студент</th><th>Занятий</th>
+            <th>Был</th><th>Опоздал</th><th>Уваж.</th><th>Пропуск</th><th>Посещаемость</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for row in rows %}
+            <tr {% if row.risk %}class="table-danger"{% endif %}>
+                <td>{{ row.group }}</td>
+                <td>{{ row.subject }}</td>
+                <td>{{ row.student }}</td>
+                <td>{{ row.total }}</td>
+                <td>{{ row.present }}</td>
+                <td>{{ row.late }}</td>
+                <td>{{ row.excused }}</td>
+                <td>{{ row.absent }}</td>
+                <td><span class="badge {% if row.percent >= 60 %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ row.percent }}%</span></td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="9" class="text-muted">Нет данных за выбранный период.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h2 class="h6 mb-1">Уведомления о пропусках</h2>
+            <p class="text-muted small mb-0">
+                Проверить пороги по выбранным дисциплинам и отправить письма. Повторно за день не отправляется.
+            </p>
+        </div>
+        <form method="post" action="{% url 'reports:notify' %}">
+            {% csrf_token %}
+            <button class="btn btn-outline-primary">Проверить и отправить</button>
+        </form>
+    </div>
+</div>
+
+{% if logs %}
+    <h2 class="h6 mt-4 mb-2">Последние уведомления</h2>
+    <div class="table-responsive">
+        <table class="table table-sm bg-white">
+            <thead class="table-light"><tr><th>Время</th><th>Студент</th><th>Дисциплина</th><th>Тип</th><th>Статус</th><th>Сообщение</th></tr></thead>
+            <tbody>
+            {% for log in logs %}
+                <tr>
+                    <td class="small">{{ log.created_at|date:"d.m H:i" }}</td>
+                    <td>{{ log.student.full_name }}</td>
+                    <td>{{ log.subject.name }}</td>
+                    <td>{{ log.get_kind_display }}</td>
+                    <td>
+                        {% if log.status == 'sent' %}<span class="badge text-bg-success">отправлено</span>
+                        {% elif log.status == 'failed' %}<span class="badge text-bg-danger">ошибка</span>
+                        {% else %}<span class="badge text-bg-secondary">пропущено</span>{% endif %}
+                    </td>
+                    <td class="small text-muted">{{ log.message|truncatechars:90 }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}

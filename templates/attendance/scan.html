@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Отметиться · Присутствие{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7 col-xl-6">
+        <h1 class="h3 mb-1">Отметка на занятии</h1>
+        {% if student %}
+            <p class="text-muted">{{ student.full_name }} · группа {{ student.group.name }}</p>
+
+            <div id="alert-box"></div>
+            {% csrf_token %}
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div id="reader" class="scan-reader"></div>
+                    <p id="scan-hint" class="text-muted small text-center mt-2 mb-0">
+                        Наведите камеру на QR-код на экране преподавателя.
+                    </p>
+
+                    <hr class="my-4">
+
+                    <form id="manual-form" class="row g-2 align-items-end">
+                        <div class="col-8">
+                            <label class="form-label small text-muted" for="token-input">Или введите код вручную</label>
+                            <input type="text" id="token-input" class="form-control" placeholder="Код из ссылки ?t=…" autocomplete="off">
+                        </div>
+                        <div class="col-4">
+                            <button class="btn btn-primary w-100" type="submit">Отметиться</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="text-center mt-3">
+                <a href="{% url 'attendance:student_dashboard' %}" class="btn btn-link">Моя посещаемость</a>
+            </div>
+        {% else %}
+            <div class="alert alert-warning">
+                К учётной записи не привязан профиль студента. Обратитесь к администратору.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if student %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+    const INITIAL_TOKEN = "{{ token|escapejs }}";
+    const CHECKIN_URL = "{% url 'attendance:checkin_api' %}";
+    const DASHBOARD_URL = "{% url 'attendance:student_dashboard' %}";
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    let scanner = null;
+    let busy = false;
+    let finished = false;
+
+    function showAlert(kind, html) {
+        document.getElementById('alert-box').innerHTML =
+            '<div class="alert alert-' + kind + '">' + html + '</div>';
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    function stopScanner() {
+        if (scanner) {
+            scanner.stop().catch(function () {}).finally(function () {
+                document.getElementById('reader').innerHTML = '';
+            });
+            scanner = null;
+        }
+    }
+
+    function extractToken(text) {
+        try {
+            const url = new URL(text);
+            const token = url.searchParams.get('t');
+            if (token) return token;
+        } catch (error) { /* не ссылка — считаем текстом токена */ }
+        return (text || '').trim();
+    }
+
+    async function submitToken(token) {
+        if (busy || finished) return;
+        token = (token || '').trim();
+        if (!token) {
+            showAlert('warning', 'Введите код отметки.');
+            return;
+        }
+        busy = true;
+        showAlert('info', 'Отправляем отметку…');
+        const body = new URLSearchParams({token: token});
+        try {
+            const response = await fetch(CHECKIN_URL, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: body
+            });
+            const data = await response.json();
+            if (data.ok) {
+                finished = true;
+                stopScanner();
+                showAlert(
+                    'success',
+                    '<div class="fw-semibold">✓ ' + data.message + '</div>' +
+                    '<div class="small mt-1">Время отметки: ' + data.time +
+                    ' · посещаемость по дисциплине: ' + data.percent + '%</div>' +
+                    '<a class="btn btn-sm btn-success mt-3" href="' + DASHBOARD_URL + '">Моя посещаемость</a>'
+                );
+            } else {
+                showAlert('danger', data.error || 'Не удалось отметиться.');
+                busy = false;
+            }
+        } catch (error) {
+            showAlert('danger', 'Сервер недоступен. Проверьте подключение и попробуйте снова.');
+            busy = false;
+        }
+    }
+
+    async function startCamera() {
+        const hint = document.getElementById('scan-hint');
+        if (!window.Html5Qrcode) {
+            hint.textContent = 'Не удалось загрузить сканер. Введите код вручную.';
+            return;
+        }
+        try {
+            scanner = new Html5Qrcode('reader');
+            await scanner.start(
+                {facingMode: 'environment'},
+                {fps: 10, qrbox: {width: 240, height: 240}},
+                function (decodedText) {
+                    submitToken(extractToken(decodedText));
+                },
+                function () { /* игнорируем кадры без кода */ }
+            );
+            hint.textContent = 'Камера включена. Наведите её на QR-код.';
+        } catch (error) {
+            hint.innerHTML = 'Камера недоступна. Для телефона нужен HTTPS или localhost — введите код вручную.';
+        }
+    }
+
+    document.getElementById('manual-form').addEventListener('submit', function (event) {
+        event.preventDefault();
+        submitToken(document.getElementById('token-input').value);
+    });
+
+    if (INITIAL_TOKEN) {
+        submitToken(INITIAL_TOKEN);
+    } else {
+        startCamera();
+    }
+</script>
+{% endif %}
+{% endblock %}

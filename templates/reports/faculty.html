@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Сводка по факультету · Присутствие{% endblock %}
+{% block content %}
+<a href="{% url 'reports:index' %}?{{ request.GET.urlencode }}" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> К детальному отчёту</a>
+<h1 class="h3 mt-2 mb-1">Сводка по факультету</h1>
+<p class="text-muted">
+    Период {{ filters.date_from|date:"d.m.Y" }} — {{ filters.date_to|date:"d.m.Y" }}.
+    Группы отсортированы по средней посещаемости.
+</p>
+
+<div class="table-responsive">
+    <table class="table bg-white align-middle">
+        <thead class="table-light">
+        <tr><th>Место</th><th>Группа</th><th>Факультет</th><th>Студентов</th><th>Средняя посещаемость</th><th>Ниже порога</th></tr>
+        </thead>
+        <tbody>
+        {% for row in summary %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td class="fw-semibold">{{ row.group }}</td>
+                <td>{{ row.faculty|default:"—" }}</td>
+                <td>{{ row.students }}</td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="progress flex-grow-1" style="height: 8px; min-width: 90px;">
+                            <div class="progress-bar {% if row.percent >= 80 %}bg-success{% elif row.percent >= 60 %}bg-warning{% else %}bg-danger{% endif %}"
+                                 style="width: {{ row.percent }}%"></div>
+                        </div>
+                        <span class="small fw-semibold">{{ row.percent }}%</span>
+                    </div>
+                </td>
+                <td>{{ row.low }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6" class="text-muted">Нет данных за выбранный период.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="d-flex gap-2 mt-3">
+    <a class="btn btn-outline-secondary" href="{% url 'reports:index' %}">Назад к отчёту</a>
+    <a class="btn btn-success" href="{% url 'reports:export_csv' %}?{{ request.GET.urlencode }}"><i class="bi bi-filetype-csv"></i> CSV</a>
+</div>
+{% endblock %}

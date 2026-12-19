@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Отметка · {{ subject.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <div class="text-muted small">{{ subject.group.name }} · {{ lesson.date|date:"d.m.Y" }} · {{ lesson.pair_number }} пара</div>
+        <h1 class="h3 mb-0">{{ subject.name }}</h1>
+    </div>
+    <form method="post" action="{% url 'attendance:close_session' session.id %}"
+          onsubmit="return confirm('Закрыть занятие? Поставить новые отметки будет нельзя.');">
+        {% csrf_token %}
+        <button class="btn btn-outline-danger" {% if not session.is_active %}disabled{% endif %}>
+            <i class="bi bi-lock"></i> Закрыть занятие
+        </button>
+    </form>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="text-uppercase small text-muted mb-1">QR-код отметки</div>
+                <div id="qr-box" class="qr-box mx-auto">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </div>
+                <div class="mt-3">
+                    <span class="text-muted">Обновится через</span>
+                    <span id="seconds" class="fw-bold">—</span>
+                    <span class="text-muted">с</span>
+                </div>
+                <div id="closed-note" class="alert alert-secondary mt-3 mb-0 d-none">
+                    Занятие закрыто, отметки недоступны.
+                </div>
+                <p class="text-muted small mb-0 mt-3">
+                    Код действует {{ qr_ttl }} секунд и обновляется автоматически.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 mb-0">Отметились <span id="counter" class="text-muted">0 / 0</span></h2>
+            <span class="badge text-bg-light" id="live-badge">обновление онлайн</span>
+        </div>
+        <div class="card border-0 shadow-sm">
+            <ul id="marks" class="list-group list-group-flush marks-list">
+                <li class="list-group-item text-muted small">Ожидаем первых отметок…</li>
+            </ul>
+        </div>
+
+        <div class="card border-0 shadow-sm mt-4" id="manual-card">
+            <div class="card-body">
+                <h3 class="h6 mb-3">Ручная отметка</h3>
+                <form method="post" action="{% url 'attendance:manual_mark' session.id %}" class="row g-2 align-items-end">
+                    {% csrf_token %}
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted" for="missing-select">Студент без отметки</label>
+                        <select name="student_id" id="missing-select" class="form-select"></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted" for="status-select">Статус</label>
+                        <select name="status" id="status-select" class="form-select">
+                            {% for value, label in statuses %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-primary w-100">Поставить</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+    const SESSION_ID = {{ session.id }};
+    const STATE_URL = "{% url 'attendance:session_state' session.id %}";
+    const TTL = {{ qr_ttl }};
+
+    let lastQrUrl = null;
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function drawQr(url) {
+        if (url === lastQrUrl) return;
+        lastQrUrl = url;
+        const box = document.getElementById('qr-box');
+        box.innerHTML = '';
+        new QRCode(box, {
+            text: url,
+            width: 232,
+            height: 232,
+            colorDark: '#111827',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+        });
+    }
+
+    function renderMarks(marks) {
+        const list = document.getElementById('marks');
+        if (!marks.length) {
+            list.innerHTML = '<li class="list-group-item text-muted small">Ожидаем первых отметок…</li>';
+            return;
+        }
+        list.innerHTML = marks.map(function (mark) {
+            const manual = mark.manual ? ' <span class="badge text-bg-light">вручную</span>' : '';
+            return '<li class="list-group-item d-flex justify-content-between align-items-center">' +
+                '<span>' + escapeHtml(mark.student) + manual + '</span>' +
+                '<span class="text-muted small">' + mark.status + ' · ' + mark.time + '</span>' +
+                '</li>';
+        }).join('');
+    }
+
+    function renderMissing(missing) {
+        const select = document.getElementById('missing-select');
+        const previous = select.value;
+        if (!missing.length) {
+            select.innerHTML = '<option value="">Все отмечены</option>';
+            select.disabled = true;
+            return;
+        }
+        select.disabled = false;
+        select.innerHTML = missing.map(function (student) {
+            return '<option value="' + student.id + '">' + escapeHtml(student.name) + '</option>';
+        }).join('');
+        if (Array.from(select.options).some(function (option) { return option.value === previous; })) {
+            select.value = previous;
+        }
+    }
+
+    function markClosed() {
+        document.getElementById('closed-note').classList.remove('d-none');
+        document.getElementById('qr-box').innerHTML = '';
+        document.getElementById('seconds').textContent = '0';
+        document.getElementById('live-badge').textContent = 'занятие закрыто';
+        document.getElementById('manual-card').classList.add('d-none');
+        document.getElementById('missing-select').disabled = true;
+    }
+
+    async function refreshState() {
+        try {
+            const response = await fetch(STATE_URL, {headers: {'Accept': 'application/json'}});
+            if (response.status === 403) return;
+            const data = await response.json();
+            if (!data.is_active) {
+                markClosed();
+                return;
+            }
+            document.getElementById('counter').textContent = data.marked + ' / ' + data.total;
+            document.getElementById('seconds').textContent = data.seconds_left;
+            drawQr(data.token_url);
+            renderMarks(data.marks);
+            renderMissing(data.missing);
+        } catch (error) {
+            console.debug('state refresh failed', error);
+        }
+    }
+
+    refreshState();
+    setInterval(refreshState, 2000);
+</script>
+{% endblock %}

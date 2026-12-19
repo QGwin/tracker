@@ -1,0 +1,227 @@
+:root {
+    --brand: #4f46e5;
+    --brand-dark: #3730a3;
+    --ink: #111827;
+    --paper: #f5f6fa;
+}
+
+body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+.app-navbar {
+    background: linear-gradient(90deg, #312e81 0%, var(--brand) 70%, #6366f1 100%);
+}
+
+.app-navbar .navbar-brand,
+.app-navbar .nav-link {
+    color: #fff;
+}
+
+.app-navbar .nav-link {
+    opacity: .82;
+}
+
+.app-navbar .nav-link:hover {
+    opacity: 1;
+}
+
+.brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--brand);
+    font-weight: 800;
+    font-size: 1.05rem;
+}
+
+.brand-mark-lg {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--brand);
+    color: #fff;
+    font-size: 1.7rem;
+}
+
+.card {
+    border-radius: 16px;
+}
+
+.lesson-card {
+    border: 1px solid #e5e7eb;
+    transition: box-shadow .15s ease, transform .15s ease;
+}
+
+.lesson-card:hover {
+    box-shadow: 0 12px 30px rgba(79, 70, 229, .12);
+    transform: translateY(-2px);
+}
+
+.lesson-card-active {
+    border-color: #86efac;
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, .12);
+}
+
+.qr-box {
+    width: 248px;
+    height: 248px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 16px;
+    padding: 8px;
+}
+
+.qr-box img,
+.qr-box canvas {
+    display: block;
+}
+
+.marks-list {
+    max-height: 340px;
+    overflow-y: auto;
+}
+
+.stat-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+    height: 100%;
+}
+
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.stat-label {
+    color: #6b7280;
+    font-size: .8rem;
+}
+
+.scan-reader {
+    max-width: 360px;
+    margin: 0 auto;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0f172a;
+}
+
+.journal-wrap {
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .06);
+}
+
+.journal-table {
+    min-width: 640px;
+    margin-bottom: 0;
+}
+
+.journal-table th,
+.journal-table td {
+    white-space: nowrap;
+    padding: .45rem .5rem;
+}
+
+.journal-table thead th {
+    background: #f8fafc;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.journal-table .sticky-col {
+    position: sticky;
+    left: 0;
+    background: #fff;
+    z-index: 2;
+    min-width: 180px;
+}
+
+.journal-table thead .sticky-col {
+    background: #f8fafc;
+    z-index: 3;
+}
+
+.journal-table .sticky-right {
+    position: sticky;
+    right: 0;
+    background: #fff;
+    z-index: 2;
+    box-shadow: -6px 0 8px -6px rgba(15, 23, 42, .18);
+}
+
+.journal-table thead .sticky-right {
+    background: #f8fafc;
+    z-index: 3;
+}
+
+input[type="date"] {
+    min-width: 145px;
+}
+
+.journal-cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.cell-success { background: #dcfce7; color: #166534; }
+.cell-warning { background: #fef3c7; color: #92400e; }
+.cell-info    { background: #dbeafe; color: #1e40af; }
+.cell-danger  { background: #fee2e2; color: #991b1b; }
+.cell-secondary { background: #e5e7eb; color: #374151; }
+
+.demo-hint {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: .8rem;
+    color: #475569;
+}
+
+.demo-hint code {
+    color: var(--brand-dark);
+}
+
+.app-footer {
+    padding: 18px 0;
+    border-top: 1px solid #e5e7eb;
+    background: #fff;
+}
+
+@media print {
+    .app-navbar,
+    .app-footer,
+    form,
+    .btn {
+        display: none !important;
+    }
+    body {
+        background: #fff;
+    }
+}
